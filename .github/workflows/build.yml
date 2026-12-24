@@ -1,0 +1,23 @@
+name: Build apps
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: pyinstaller --windowed --name ChopMacro --collect-all rapidocr_onnxruntime chop_macro.py
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/ChopMacro.app ChopMacro-mac.zip
+      - if: runner.os == 'Windows'
+        run: Compress-Archive dist/ChopMacro ChopMacro-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChopMacro-${{ runner.os }}
+          path: ChopMacro-*.zip
